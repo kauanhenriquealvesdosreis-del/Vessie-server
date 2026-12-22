@@ -1,0 +1,15 @@
+﻿node_modules
+node_modules_bad_*
+dist
+data
+logs
+.env
+.env.*
+!.env.example
+.git
+.github
+web/dist
+playwright-report
+test-results
+_install.log
+*.log
