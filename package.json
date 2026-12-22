@@ -4,7 +4,9 @@
   "private": true,
   "description": "Local-first P2P node, MCP server and on-demand content cache",
   "type": "module",
-  "engines": { "node": ">=20.11" },
+  "engines": {
+    "node": ">=20.11"
+  },
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc -p tsconfig.json",
@@ -13,7 +15,9 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "web:dev": "vite --config web/vite.config.ts",
-    "web:build": "vite build --config web/vite.config.ts"
+    "web:build": "vite build --config web/vite.config.ts",
+    "test:e2e": "playwright test --config=playwright.ci.config.ts",
+    "scan": "tsx src/cli/scan.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.25.2",
@@ -38,6 +42,7 @@
     "tsx": "^4.20.6",
     "typescript": "^5.9.3",
     "vite": "^7.1.12",
-    "vitest": "^3.2.4"
+    "vitest": "^3.2.4",
+    "@playwright/test": "^1.52.0"
   }
 }

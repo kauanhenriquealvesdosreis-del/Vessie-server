@@ -1,12 +1,12 @@
-export interface ModelOffer {
+﻿export interface ModelOffer {
   peerId: string; model: string; endpoint: string; maxContext?: number;
   consent: boolean; pricePer1kTokens?: number; updatedAt: string;
 }
 export class ModelRegistry {
   private offers = new Map<string, ModelOffer>();
   register(offer: ModelOffer): void {
-    if (!offer.consent) throw new Error("Compartilhamento de modelo exige consentimento explícito");
-    if (!/^https?:\\/\\//.test(offer.endpoint)) throw new Error("Endpoint inválido");
+    if (!offer.consent) throw new Error("Compartilhamento de modelo exige consentimento expl��cito");
+    if (!/^https?:\/\//.test(offer.endpoint)) throw new Error("Endpoint invǭlido");
     this.offers.set(`${offer.peerId}:${offer.model}`, offer);
   }
   list(): ModelOffer[] { return [...this.offers.values()]; }
