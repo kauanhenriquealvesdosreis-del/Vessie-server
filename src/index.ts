@@ -14,6 +14,7 @@ import { assertSafeFilename } from "./security/sandbox.js";
 import { contentId } from "./storage/content-addressing.js";
 import { handleMcp } from "./mcp/server.js";
 import { LMStudioClient } from "./ai/lmstudio.js";
+import { DynamicMonitorManager } from "./monitor/dynamic-monitor.js";
 
 await bootstrap();
 const app = express();
@@ -21,6 +22,7 @@ const cache = new LocalCache(config.cacheDir, config.maxCacheMb * 1024 * 1024);
 const catalog = new Catalog(path.join(config.dataDir, "catalog.sqlite"));
 const reports: Array<Record<string, unknown>> = [];
 const lifecycle = new Lifecycle();
+const monitor = new DynamicMonitorManager();
 lifecycle.add(() => catalog.close());
 lifecycle.install();
 
@@ -61,6 +63,37 @@ app.get("/api/content/:id", async (req, res) => {
 app.get("/api/ai/models", async (_req, res) => {
   try { res.json(await new LMStudioClient().models()); }
   catch (error) { res.status(503).json({ error: String(error) }); }
+});
+
+// Dynamic Monitor (software delta frames, no driver)
+app.post("/api/monitor/sessions", express.json({ limit: "1mb" }), (req, res) => {
+  try {
+    const { width, height, tileSize, keyframeEvery, fullFrameThreshold } = req.body ?? {};
+    const session = monitor.create({ width: Number(width), height: Number(height), tileSize: Number(tileSize), keyframeEvery, fullFrameThreshold });
+    res.status(201).json({ sessionId: session.id, config: session.config, stats: session.stats() });
+  } catch (e) { res.status(400).json({ error: String(e) }); }
+});
+app.get("/api/monitor/sessions", (_req, res) => res.json({ sessions: monitor.list() }));
+app.get("/api/monitor/sessions/:id/stats", (req, res) => {
+  const s = monitor.get(req.params.id);
+  if (!s) return res.status(404).json({ error: "session_not_found" });
+  res.json(s.stats());
+});
+app.post("/api/monitor/sessions/:id/frame", express.json({ limit: "8mb" }), (req, res) => {
+  try {
+    const s = monitor.get(req.params.id);
+    if (!s) return res.status(404).json({ error: "session_not_found" });
+    const b64 = String(req.body?.frameBase64 ?? "");
+    if (!b64) return res.status(400).json({ error: "frameBase64_required" });
+    const frame = Buffer.from(b64, "base64");
+    const result = s.pushFrame(frame);
+    res.json(result);
+  } catch (e) { res.status(400).json({ error: String(e) }); }
+});
+app.post("/api/monitor/sessions/:id/stop", (req, res) => {
+  const ok = monitor.stop(req.params.id);
+  if (!ok) return res.status(404).json({ error: "session_not_found" });
+  res.json({ stopped: true, sessionId: req.params.id });
 });
 
 app.post("/mcp", async (req, res) => {
